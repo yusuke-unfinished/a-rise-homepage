@@ -1,0 +1,1263 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  Home, Menu, X, ArrowRight, ChevronDown, 
+  HardHat, Palette, Stethoscope, // For strength icons
+  MessageCircle, Calculator, MapPin, FileSignature, Handshake, Banknote, Wrench, HandCoins, Shield, // For flow icons
+  Phone, Printer, Mail, // For contact info
+  Quote, User, Users, // For voice/about
+  Battery, Smartphone, // For subsidy icons
+  Calendar, FileText, ListChecks, // New icons for updated subsidy section
+  Factory, Globe, Zap, // For products (Added Zap)
+  Instagram, Twitter, ExternalLink // Socials
+} from 'lucide-react';
+
+// --- Components ---
+
+const FadeIn = ({ children, delay = 0 }) => {
+  const domRef = useRef();
+  const [isVisible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(entries => {
+      // In your case, checking isIntersecting is enough
+      if (entries[0].isIntersecting) {
+        setVisible(true);
+        observer.unobserve(domRef.current);
+      }
+    });
+    const currentRef = domRef.current;
+    if (currentRef) observer.observe(currentRef);
+    return () => {
+      if (currentRef) observer.unobserve(currentRef);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={domRef}
+      className={`transition-all duration-1000 transform ${
+        isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
+      }`}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
+      {children}
+    </div>
+  );
+};
+
+const Button = ({ onClick, children, className = '', variant = 'primary', type = 'button' }) => {
+  const baseStyle = "px-6 py-3 rounded-full font-bold transition-all duration-300 transform hover:scale-105 inline-flex items-center justify-center";
+  const variants = {
+    primary: "bg-orange-500 text-white hover:bg-orange-600 shadow-lg",
+    outline: "bg-white border border-orange-500 text-orange-500 hover:bg-orange-500 hover:text-white",
+    ghost: "text-orange-500 hover:bg-orange-50",
+    white: "bg-white text-orange-600 hover:bg-gray-100 shadow-lg", // Added white variant for hero section
+  };
+  return (
+    <button onClick={onClick} type={type} className={`${baseStyle} ${variants[variant]} ${className}`}>
+      {children}
+    </button>
+  );
+};
+
+const SectionHeading = ({ subtitle, title }) => (
+  <FadeIn>
+    <div className="text-center mb-12">
+      <span className="text-orange-500 font-bold text-sm tracking-widest uppercase block mb-2">{subtitle}</span>
+      <h2 className="text-3xl font-bold text-gray-800">{title}</h2>
+    </div>
+  </FadeIn>
+);
+
+export default function SolarApp() {
+  const [currentView, setCurrentView] = useState('home');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeCategory, setActiveCategory] = useState('すべて');
+
+  const navigateTo = (viewId) => {
+    setCurrentView(viewId);
+    setMobileMenuOpen(false);
+    window.scrollTo(0, 0);
+    // FAQページに遷移する際、カテゴリーをリセット
+    if (viewId === 'faq') {
+        setActiveCategory('すべて');
+    }
+  };
+
+  const navLinks = [
+    { id: 'about', label: 'エーライズの太陽光事業' },
+    { id: 'strength', label: '選ばれる３つの理由' },
+    { id: 'works', label: '設置事例' },
+    { id: 'voice', label: 'お客様の声' },
+    { id: 'flow', label: '全体の流れ' },
+    { id: 'subsidy', label: '補助金について' },
+    { id: 'products', label: '製品紹介' },
+    { id: 'faq', label: 'よくある質問' },
+    { id: 'company', label: '会社概要' },
+  ];
+
+  // FAQ Categories
+  const faqCategories = [
+    "すべて",
+    "費用・経済効果",
+    "設置・建物への影響",
+    "性能・発電",
+    "蓄電池・災害対策",
+    "メンテナンス・保証",
+    "費用・契約・税金",
+    "設置・施工詳細",
+    "性能・技術",
+    "蓄電池・V2H",
+    "リフォーム・住環境",
+    "トラブル・安全",
+    "その他"
+  ];
+
+  // FAQ Data with Categories
+  const allFaqs = [
+    { category: "費用・契約・税金", q: "補助金は使えますか？", a: "はい、国や自治体の補助金制度を調査し、申請手続きのサポートも行っています。" },
+    { category: "費用・経済効果", q: "本当に電気代が安くなり元は取れますか？", a: "設置条件によりますが、電気代削減効果を含め10〜15年程度での回収が一般的です。\n無料シミュレーションで正直な数字をお出しします。" },
+    { category: "設置・建物への影響", q: "家の外観が悪くなりませんか？", a: "配管を目立たせない工夫や、屋根と一体化して見えるデザインのパネル提案など、美観にこだわった施工を行います。" },
+    { category: "費用・契約・税金", q: "見積もりは無料ですか？", a: "はい、現地調査からシミュレーション作成、お見積もりまで完全に無料で行っています。" },
+    { category: "蓄電池・災害対策", q: "停電した時、どれくらい電気が使えますか？", a: "蓄電池の容量によりますが、冷蔵庫・照明・スマホ充電程度なら1日〜数日使い続けられます。" },
+    { category: "メンテナンス・保証", q: "メンテナンスは必要ですか？", a: "はい、4年に1回程度の定期点検をおすすめしています。弊社では長期保証と定期メンテナンスサービスをご用意しております。" },
+    { category: "性能・発電", q: "曇りや雨の日でも発電しますか？", a: "はい、発電量は晴天時より下がりますが、散乱光を利用して発電します。完全にゼロになるわけではありません。" }
+  ];
+
+  // Filter logic
+  const filteredFaqs = activeCategory === 'すべて' 
+    ? allFaqs 
+    : allFaqs.filter(item => item.category === activeCategory);
+
+  return (
+    <div className="font-sans text-gray-700 bg-gray-50 antialiased flex flex-col min-h-screen">
+      <style>{`
+        html { scroll-behavior: smooth; }
+        .text-shadow-md { text-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        .bg-pattern {
+            background-color: #ffedd5;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23fb923c' fill-opacity='0.1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+        /* Custom Scrollbar for Category Tabs */
+        .hide-scrollbar::-webkit-scrollbar {
+          display: none;
+        }
+        .hide-scrollbar {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+      `}</style>
+
+      {/* Header */}
+      <header className="fixed w-full bg-white/95 backdrop-blur-sm shadow-sm z-50 transition-all duration-300">
+        <div className="container mx-auto px-4 py-3 flex justify-between items-center">
+          {/* Logo */}
+          <button onClick={() => navigateTo('home')} className="flex items-center cursor-pointer flex-shrink-0 mr-4 group">
+            <Home className="text-orange-500 w-8 h-8 mr-2 group-hover:scale-110 transition-transform duration-300" />
+            <span className="text-2xl font-bold text-gray-800">A-RIZE</span>
+          </button>
+
+          {/* PC Nav */}
+          <nav className="hidden xl:flex flex-wrap justify-end gap-x-5 gap-y-2 items-center text-xs font-medium">
+            {navLinks.map(link => (
+              <button key={link.id} onClick={() => navigateTo(link.id)} className="hover:text-orange-500 transition-colors">
+                {link.label}
+              </button>
+            ))}
+            <button onClick={() => navigateTo('contact')} className="bg-orange-500 text-white px-4 py-2 rounded-full hover:bg-orange-600 transition-colors shadow-md font-bold whitespace-nowrap">
+              お問合せ
+            </button>
+          </nav>
+
+          {/* Mobile Menu Button */}
+          <button className="xl:hidden p-2" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+            {mobileMenuOpen ? <X /> : <Menu />}
+          </button>
+        </div>
+
+        {/* Mobile Menu */}
+        {mobileMenuOpen && (
+          <div className="xl:hidden bg-white border-t absolute top-full left-0 w-full shadow-lg h-screen overflow-y-auto pb-20">
+            <div className="flex flex-col">
+              {navLinks.map(link => (
+                <button 
+                  key={link.id} 
+                  onClick={() => navigateTo(link.id)} 
+                  className="py-4 px-6 hover:bg-gray-50 border-b text-left text-gray-800 font-medium"
+                >
+                  {link.label}
+                </button>
+              ))}
+              <button 
+                onClick={() => navigateTo('contact')} 
+                className="py-4 px-6 text-orange-500 font-bold border-b text-left"
+              >
+                お問合せ
+              </button>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-grow pt-[60px]">
+        
+        {/* ==================== HOME VIEW ==================== */}
+        {currentView === 'home' && (
+          <div className="animate-fade-in">
+            {/* Hero */}
+            <section className="relative h-screen min-h-[600px] flex items-center justify-center overflow-hidden bg-pattern">
+              <div className="absolute inset-0 z-0 bg-gradient-to-br from-orange-400/90 to-orange-600/90 flex items-center justify-center">
+                 <Home className="text-white/20 w-96 h-96 animate-pulse" />
+              </div>
+              <div className="relative z-10 text-center text-white px-4">
+                <FadeIn>
+                  <h1 className="text-4xl md:text-6xl font-bold leading-tight mb-4 tracking-wide drop-shadow-lg text-shadow-md">
+                    太陽と生きる<br />新しいエネルギーのカタチ
+                  </h1>
+                  <p className="text-sm md:text-lg font-light tracking-[0.15em] mb-8 text-white/90 drop-shadow-md font-sans">
+                    Living with the Sun,<br className="md:hidden" /> A New Form of Energy.
+                  </p>
+                  <Button onClick={() => navigateTo('contact')} variant="white">
+                    無料で相談する <ArrowRight className="ml-2 w-5 h-5" />
+                  </Button>
+                </FadeIn>
+              </div>
+              <div className="absolute bottom-10 left-1/2 transform -translate-x-1/2 text-white animate-bounce">
+                <ChevronDown className="w-8 h-8" />
+              </div>
+            </section>
+
+            {/* Digest: About */}
+            <section className="pt-10 pb-20 bg-white">
+              <div className="container mx-auto px-6">
+                <SectionHeading subtitle="SOLAR POWER BUSINESS" title="エーライズの太陽光事業" />
+                <div className="flex flex-col md:flex-row items-center gap-12">
+                  <div className="w-full md:w-1/2">
+                    <FadeIn>
+                      <div className="w-full h-64 bg-orange-50 rounded-xl flex items-center justify-center text-orange-300 shadow-inner">
+                        <Users className="w-32 h-32" />
+                      </div>
+                    </FadeIn>
+                  </div>
+                  <div className="w-full md:w-1/2">
+                    <FadeIn delay={200}>
+                      <h3 className="text-xl font-bold mb-4 text-gray-800">安心と信頼の技術でご自宅を快適で安心できる場所に。</h3>
+                      <p className="text-gray-600 mb-6 leading-relaxed">私たちは、単に太陽光パネルを設置するだけではありません。お客様一人ひとりのライフスタイルや屋根の形状に合わせ、最も効率よく、長く安心して使えるカタチをご提案します。</p>
+                      <Button variant="outline" onClick={() => navigateTo('about')}>MORE</Button>
+                    </FadeIn>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Digest: Strength */}
+            <section className="py-20 bg-gray-50">
+              <div className="container mx-auto px-6">
+                <SectionHeading subtitle="WHY CHOOSE US" title="エーライズが選ばれる３つの理由" />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                  {[
+                    { icon: HardHat, title: <>屋根を知り尽くした<br />「施工品質」</>, desc: "設置前に屋根の健康診断を実施。雨漏りリスクゼロの施工をお約束します。" },
+                    { icon: Palette, title: <>家の価値を高める<br />「デザイン性」</>, desc: "配管の隠蔽など細部にこだわり、家の美観を損なわない美しい仕上がりに。" },
+                    { icon: Stethoscope, title: <>まるごと相談できる<br />「家の主治医」</>, desc: "太陽光だけでなく、住まいのあらゆる困りごとにワンストップで対応します。" }
+                  ].map((item, idx) => (
+                    <FadeIn key={idx} delay={idx * 100}>
+                      <div className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition duration-300 h-full flex flex-col items-center p-8">
+                        <div className="w-24 h-24 bg-orange-100 rounded-full flex items-center justify-center text-orange-500 mb-6">
+                          <item.icon className="w-12 h-12" />
+                        </div>
+                        <div className="text-center">
+                          <h3 className="font-bold mb-2 text-lg">{item.title}</h3>
+                          <p className="text-sm text-gray-600">{item.desc}</p>
+                        </div>
+                      </div>
+                    </FadeIn>
+                  ))}
+                </div>
+                <div className="text-center mt-10">
+                  <Button variant="outline" onClick={() => navigateTo('strength')}>MORE</Button>
+                </div>
+              </div>
+            </section>
+
+            {/* Digest: Works */}
+            <section className="py-20 bg-white">
+              <div className="container mx-auto px-6">
+                <SectionHeading subtitle="CASE STUDY" title="設置事例" />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                  {[
+                    { img: "https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&q=80", name: "町田市 S様邸" },
+                    { img: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&q=80", name: "横浜市 K様邸" },
+                    { img: "https://images.unsplash.com/photo-1598228723793-52759bba239c?auto=format&fit=crop&q=80", name: "相模原市 M様邸" }
+                  ].map((work, idx) => (
+                    <FadeIn key={idx} delay={idx * 100}>
+                      <div className="group relative overflow-hidden rounded-xl shadow-lg bg-gray-50 flex flex-col h-full">
+                        <div className="h-48 overflow-hidden relative">
+                           <img src={work.img} alt={work.name} className="w-full h-full object-cover transition duration-500 group-hover:scale-110" />
+                        </div>
+                        <div className="p-6">
+                            <h3 className="font-bold text-lg text-gray-800 mb-1">{work.name}</h3>
+                            <p className="text-sm text-gray-500">太陽光パネル設置 + 蓄電池導入</p>
+                        </div>
+                      </div>
+                    </FadeIn>
+                  ))}
+                </div>
+                <div className="text-center">
+                  <Button variant="outline" onClick={() => navigateTo('works')}>MORE</Button>
+                </div>
+              </div>
+            </section>
+
+            {/* Digest: Voice */}
+            <section className="py-20 bg-gray-50">
+              <div className="container mx-auto px-6">
+                <SectionHeading subtitle="USER VOICE" title="お客様の声" />
+                <FadeIn>
+                  <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                    <div className="bg-white p-8 rounded-xl shadow-md border border-gray-100">
+                      <Quote className="w-8 h-8 text-orange-200 mb-4" />
+                      <p className="text-gray-600 mb-4 text-sm leading-relaxed">「光熱費の高騰に悩んでいましたが、シミュレーション通りに電気代が下がって驚きました。工事も丁寧で、職人さんの対応も素晴らしかったです。」</p>
+                      <p className="font-bold text-xs text-gray-800 text-right">40代 男性（戸建て）</p>
+                    </div>
+                    <div className="bg-white p-8 rounded-xl shadow-md border border-gray-100 hidden md:block">
+                      <Quote className="w-8 h-8 text-orange-200 mb-4" />
+                      <p className="text-gray-600 mb-4 text-sm leading-relaxed">「災害時の停電対策として蓄電池セットをお願いしました。補助金の手続きなども丁寧にサポートしていただき、面倒な手間なく導入できました。」</p>
+                      <p className="font-bold text-xs text-gray-800 text-right">30代 女性（戸建て）</p>
+                    </div>
+                  </div>
+                </FadeIn>
+                <div className="text-center">
+                  <Button variant="outline" onClick={() => navigateTo('voice')}>MORE</Button>
+                </div>
+              </div>
+            </section>
+
+            {/* Digest: Flow */}
+            <section className="py-20 bg-white">
+              <div className="container mx-auto px-6">
+                <SectionHeading subtitle="PROCESS" title="全体の流れ" />
+                <FadeIn>
+                  <div className="flex flex-wrap justify-center gap-8 mb-10">
+                    {[
+                      { icon: MessageCircle, title: "ご相談" },
+                      { icon: Calculator, title: "お見積り+\nシミュレーション" },
+                      { icon: MapPin, title: "お打合せ+\n現地調査" },
+                      { icon: FileSignature, title: "補助金申請" },
+                      { icon: Handshake, title: "ご契約" },
+                      { icon: Banknote, title: "お支払い" },
+                      { icon: Wrench, title: "設置工事" },
+                      { icon: HandCoins, title: "補助金交付" },
+                      { icon: Shield, title: "定期メンテナンス" }
+                    ].map((step, idx) => (
+                      <div key={idx} className="flex flex-col items-center w-32 text-center group">
+                        <div className="w-20 h-20 bg-orange-100 rounded-full flex items-center justify-center text-orange-500 mb-3 group-hover:bg-orange-500 group-hover:text-white transition duration-300 shadow-md">
+                          <step.icon className="w-10 h-10" />
+                        </div>
+                        <p className="text-orange-500 font-bold text-xs mb-1">STEP {idx + 1}</p>
+                        <h4 className="font-bold text-sm text-gray-700 whitespace-pre-line leading-tight">{step.title}</h4>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-center text-gray-600 mb-8 max-w-2xl mx-auto">ご相談から施工、アフターメンテナンスまで、ワンストップでサポートいたします。</p>
+                </FadeIn>
+                <div className="text-center">
+                  <Button variant="outline" onClick={() => navigateTo('flow')}>MORE</Button>
+                </div>
+              </div>
+            </section>
+
+             {/* Digest: Subsidy */}
+             <section className="py-20 bg-gray-50">
+                <div className="container mx-auto px-6">
+                    <SectionHeading subtitle="SUBSIDY" title="補助金について" />
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        {[
+                          { icon: Calendar, title: "2026年補助金について", desc: "最新情報" },
+                          { icon: FileText, title: "補助金申請に必要なもの", desc: "必要書類など" },
+                          { icon: ListChecks, title: "補助金申請の流れ", desc: "交付までのステップ" }
+                        ].map((plan, idx) => (
+                           <FadeIn key={idx} delay={idx * 100}>
+                              <div className="bg-white p-6 rounded-xl shadow-md border-t-4 border-orange-500 h-full text-center flex flex-col items-center">
+                                  <div className="mb-4 text-orange-500 bg-orange-50 p-3 rounded-full">
+                                      <plan.icon className="w-6 h-6" />
+                                  </div>
+                                  <h3 className="font-bold text-lg mb-2 text-gray-800">{plan.title}</h3>
+                                  <p className="text-sm text-gray-500">{plan.desc}</p>
+                              </div>
+                           </FadeIn>
+                        ))}
+                    </div>
+                    <div className="text-center mt-8">
+                        <Button variant="outline" onClick={() => navigateTo('subsidy')}>MORE</Button>
+                    </div>
+                </div>
+            </section>
+
+            {/* Digest: Products */}
+            <section className="py-20 bg-white">
+              <div className="container mx-auto px-6">
+                <SectionHeading subtitle="PRODUCTS" title="製品紹介" />
+                <FadeIn>
+                  <div className="text-center max-w-3xl mx-auto mb-8">
+                    <p className="text-gray-600 leading-relaxed mb-6">信頼できるトップメーカーの製品を厳選。耐久性、発電効率、長期保証を重視し、お客様の環境に最適なパネルをご提案します。</p>
+                    <div className="mb-8">
+                       <img src="https://images.unsplash.com/photo-1508514177221-188b1cf2f26f?auto=format&fit=crop&q=80" alt="太陽光パネル" className="w-full h-64 object-cover rounded-xl shadow-lg mx-auto" />
+                    </div>
+                    <div className="flex justify-center gap-8 text-gray-400">
+                      <Factory className="w-12 h-12" />
+                      <Globe className="w-12 h-12" />
+                      <Home className="w-12 h-12" />
+                    </div>
+                  </div>
+                </FadeIn>
+                <div className="text-center">
+                  <Button variant="outline" onClick={() => navigateTo('products')}>MORE</Button>
+                </div>
+              </div>
+            </section>
+
+            {/* Digest: FAQ */}
+            <section className="py-20 bg-gray-50">
+              <div className="container mx-auto px-6">
+                <SectionHeading subtitle="Q&A" title="よくある質問" />
+                <FadeIn>
+                  <div className="max-w-3xl mx-auto space-y-4 mb-8">
+                    {allFaqs.slice(0, 5).map((item, idx) => (
+                      <div key={idx} className="bg-white p-4 rounded-lg shadow-sm">
+                        <p className="font-bold text-gray-800 text-sm mb-1"><span className="text-orange-500 mr-2">Q.</span>{item.q}</p>
+                        <p className="text-gray-600 text-xs ml-6 whitespace-pre-line">{item.a}</p>
+                      </div>
+                    ))}
+                  </div>
+                </FadeIn>
+                <div className="text-center">
+                  <Button variant="outline" onClick={() => navigateTo('faq')}>MORE</Button>
+                </div>
+              </div>
+            </section>
+
+            {/* Digest: Company & Access */}
+            <section className="py-20 bg-white">
+              <div className="container mx-auto px-6">
+                <SectionHeading subtitle="COMPANY" title="会社概要" />
+                <FadeIn>
+                  <div className="text-center max-w-2xl mx-auto mb-10">
+                    <h3 className="text-xl font-bold text-gray-800 mb-4">確かな技術で、未来へ続く「安心」を。</h3>
+                    <p className="text-gray-600 text-sm">株式会社エーライズは、お客様の生涯のパートナーとして、誠実な施工と万全のサポートをお約束します。</p>
+                  </div>
+                  
+                  {/* Access content merged here */}
+                  <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-md overflow-hidden flex flex-col md:flex-row mb-8 border border-gray-100">
+                     <div className="w-full md:w-1/2 h-64 md:h-auto bg-gray-200">
+                        <iframe 
+                          src="https://maps.google.com/maps?q=東京都町田市金森4-7-1+株式会社エーライズ&t=&z=15&ie=UTF8&iwloc=&output=embed"
+                          width="100%" 
+                          height="100%" 
+                          style={{ border:0 }} 
+                          allowFullScreen="" 
+                          loading="lazy" 
+                          referrerPolicy="no-referrer-when-downgrade" 
+                          className="grayscale opacity-80"
+                        ></iframe>
+                     </div>
+                     <div className="w-full md:w-1/2 p-8 flex flex-col justify-center">
+                        <h3 className="font-bold text-xl text-gray-800 mb-4">アクセス</h3>
+                        <p className="font-bold text-gray-800 mb-2">株式会社エーライズ</p>
+                        <p className="text-sm text-gray-600 mb-6">〒194-0012<br />東京都町田市金森4-7-1 シャトーレ南町田A 1F</p>
+                        <div className="text-sm text-gray-500 space-y-3">
+                            <p className="flex items-center"><Phone className="text-orange-500 w-5 h-5 mr-3" /> 042-850-5138</p>
+                            <p className="flex items-center"><Mail className="text-orange-500 w-5 h-5 mr-3" /> info@a-rise.ltd</p>
+                        </div>
+                     </div>
+                  </div>
+                </FadeIn>
+                <div className="text-center">
+                  <Button variant="outline" onClick={() => navigateTo('company')}>MORE</Button>
+                </div>
+              </div>
+            </section>
+
+          </div>
+        )}
+
+        {/* ==================== ABOUT VIEW ==================== */}
+        {currentView === 'about' && (
+          <div className="animate-fade-in">
+            <div className="bg-gray-100 py-12 mb-12">
+              <div className="container mx-auto px-6 text-center">
+                <h1 className="text-3xl font-bold text-gray-800">エーライズの太陽光事業</h1>
+                <p className="text-gray-500 mt-2">Solar Power Business</p>
+              </div>
+            </div>
+            <section className="py-10 bg-white">
+              <div className="container mx-auto px-6">
+                <div className="flex flex-col md:flex-row items-center gap-12">
+                  <div className="w-full md:w-1/2">
+                    <FadeIn>
+                      <div className="w-full h-auto min-h-[300px] bg-orange-50 rounded-2xl flex items-center justify-center text-orange-300 shadow-inner">
+                        <Users className="w-48 h-48" />
+                      </div>
+                    </FadeIn>
+                  </div>
+                  <div className="w-full md:w-1/2">
+                    <FadeIn delay={200}>
+                      <h2 className="text-2xl md:text-3xl font-bold mb-6 text-gray-800 leading-snug">安心と信頼の技術で<br className="hidden md:block" />ご自宅を快適で安心できる場所に。</h2>
+                      <p className="text-gray-600 mb-6 leading-relaxed">私たちは、単に太陽光パネルを設置するだけではありません。お客様一人ひとりのライフスタイルや屋根の形状に合わせ、最も効率よく、長く安心して使えるカタチをご提案します。</p>
+                      <p className="text-gray-600 mb-8 leading-relaxed">皆様にとって、光熱費の削減と災害時の安心は必要不可欠なものだと思います。私たちは確かな施工技術と充実のアフターサポートで、お客様のパートナーであり続けます。</p>
+                    </FadeIn>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ==================== STRENGTH VIEW ==================== */}
+        {currentView === 'strength' && (
+          <div className="animate-fade-in">
+            <div className="bg-gray-100 py-12 mb-12">
+              <div className="container mx-auto px-6 text-center">
+                <h1 className="text-3xl font-bold text-gray-800">選ばれる３つの理由</h1>
+                <p className="text-gray-500 mt-2">Why Choose Us</p>
+              </div>
+            </div>
+            <section className="py-10 bg-white">
+              <div className="container mx-auto px-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
+                  {[
+                    { 
+                      icon: HardHat, 
+                      title: <>屋根を知り尽くした<br />「施工品質」</>, 
+                      sub: "雨漏りリスクゼロへ。屋根を守るための設置工事",
+                      desc: "太陽光パネルは一度乗せると、20年以上屋根の上にあり続けます。だからこそ、最も大切なのはパネルの性能以上に「屋根のコンディション」です。リフォーム事業を行う私たちは、設置前に必ずプロの視点で屋根の健康診断を行います。"
+                    },
+                    { 
+                      icon: Palette, 
+                      title: <>家の価値を高める<br />「デザイン性」</>, 
+                      sub: "「後付け感」のない、美しい仕上がりにこだわりを",
+                      desc: "「太陽光をつけたいけれど、家の外観が悪くなるのは嫌だ」という声をよく耳にします。私たちはリフォームで培ったデザインセンスと施工力で、配管を隠蔽したり、外壁の色に馴染むカバーを選定するなど細部までこだわります。"
+                    },
+                    { 
+                      icon: Stethoscope, // Using Stethoscope as "House Doctor"
+                      title: <>まるごと相談できる<br />「家の主治医」</>, 
+                      sub: "パネルだけでなく住まいの困りごとをワンストップで",
+                      desc: "設置して終わりではありません。私たちは太陽光のメンテナンスはもちろん、水回りのトラブル、内装の変更、外壁塗装など、住まいに関するあらゆるご相談にワンストップで対応できる「家の主治医」です。"
+                    }
+                  ].map((item, idx) => (
+                    <FadeIn key={idx} delay={idx * 150}>
+                      <div className="bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden h-full flex flex-col">
+                        <div className="h-56 bg-orange-50 flex items-center justify-center relative group">
+                          <item.icon className="w-24 h-24 text-orange-300" />
+                        </div>
+                        <div className="p-8 flex flex-col flex-grow">
+                          <div className="flex items-center justify-center -mt-12 mb-4 relative z-10">
+                            <div className="w-16 h-16 bg-orange-500 text-white rounded-full flex items-center justify-center text-2xl shadow-lg border-4 border-white">
+                              <item.icon className="w-8 h-8" />
+                            </div>
+                          </div>
+                          <h3 className="text-xl font-bold mb-2 text-center text-gray-800">{item.title}</h3>
+                          <p className="text-orange-500 font-bold text-sm mb-6 text-center whitespace-pre-line">{item.sub}</p>
+                          <p className="text-gray-600 text-sm text-left leading-relaxed flex-grow">
+                            {item.desc}
+                          </p>
+                        </div>
+                      </div>
+                    </FadeIn>
+                  ))}
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ==================== WORKS VIEW ==================== */}
+        {currentView === 'works' && (
+          <div className="animate-fade-in">
+            <div className="bg-gray-100 py-12 mb-12">
+              <div className="container mx-auto px-6 text-center">
+                <h1 className="text-3xl font-bold text-gray-800">設置事例</h1>
+                <p className="text-gray-500 mt-2">Case Study</p>
+              </div>
+            </div>
+            <section className="py-10 bg-white">
+              <div className="container mx-auto px-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                  {[
+                    { img: "https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&q=80", title: "町田市 S様邸", sub: "太陽光パネル 5.5kW + 蓄電池" },
+                    { img: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&q=80", title: "横浜市 K様邸", sub: "太陽光パネル 4.0kW" },
+                    { img: "https://images.unsplash.com/photo-1598228723793-52759bba239c?auto=format&fit=crop&q=80", title: "相模原市 M様邸", sub: "太陽光パネル 6.2kW + HEMS" },
+                    { img: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&q=80", title: "八王子市 T様邸", sub: "太陽光パネル 4.5kW" },
+                    { img: "https://images.unsplash.com/photo-1605276374104-dee2a0ed3cd6?auto=format&fit=crop&q=80", title: "川崎市 Y様邸", sub: "太陽光パネル 5.0kW + 蓄電池" },
+                    { img: "https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&q=80", title: "大和市 N様邸", sub: "太陽光パネル 3.8kW" },
+                    { img: "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&q=80", title: "藤沢市 I様邸", sub: "太陽光パネル 6.0kW + V2H" },
+                    { img: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&q=80", title: "相模原市 A様邸", sub: "太陽光パネル 4.2kW" },
+                    { img: "https://images.unsplash.com/photo-1576941089067-2de3c901e126?auto=format&fit=crop&q=80", title: "多摩市 O様邸", sub: "太陽光パネル 5.5kW + 蓄電池" },
+                  ].map((work, idx) => (
+                    <FadeIn key={idx} delay={idx * 100}>
+                      <div className="group relative overflow-hidden rounded-xl shadow-lg bg-gray-50 flex flex-col h-full">
+                        <div className="h-48 overflow-hidden relative">
+                           <img src={work.img} alt={work.title} className="w-full h-full object-cover transition duration-500 group-hover:scale-110" />
+                        </div>
+                        <div className="p-6">
+                            <h3 className="font-bold text-lg text-gray-800 mb-1">{work.title}</h3>
+                            <p className="text-sm text-gray-500">{work.sub}</p>
+                        </div>
+                      </div>
+                    </FadeIn>
+                  ))}
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ==================== VOICE VIEW ==================== */}
+        {currentView === 'voice' && (
+          <div className="animate-fade-in">
+            <div className="bg-gray-100 py-12 mb-12">
+              <div className="container mx-auto px-6 text-center">
+                <h1 className="text-3xl font-bold text-gray-800">お客様の声</h1>
+                <p className="text-gray-500 mt-2">User Voice</p>
+              </div>
+            </div>
+            <section className="py-10 bg-white">
+              <div className="container mx-auto px-6 max-w-5xl">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  {[
+                    { text: "光熱費の高騰に悩んでいましたが、シミュレーション通りに電気代が下がって驚きました。工事も丁寧で、職人さんの対応も素晴らしかったです。", user: "40代 男性（戸建て）" },
+                    { text: "災害時の停電対策として蓄電池セットをお願いしました。補助金の手続きなども丁寧にサポートしていただき、面倒な手間なく導入できました。", user: "30代 女性（戸建て）" },
+                    { text: "二世帯住宅へのリフォームを機に導入しました。昼間の電気代がほとんどかからなくなり、両親も喜んでいます。売電収入も楽しみの一つになりました。", user: "50代 男性（二世帯住宅）" },
+                    { text: "屋根の形状が複雑で他社では断られましたが、エーライズさんは現地調査をしっかりしてくれて、最適な設置方法を提案してくれました。工事もとてもスムーズでした。", user: "40代 女性（戸建て）" },
+                    { text: "定年後の生活を見据えて光熱費を抑えたいと思い相談しました。シミュレーションが非常に分かりやすく、メリットだけでなくデメリットも正直に話してくれたのが信頼できました。", user: "60代 男性（戸建て）" },
+                    { text: "新築のタイミングで太陽光と蓄電池をセットで導入。V2Hも検討していましたが、予算に合わせて段階的に導入するプランを提案してもらえて助かりました。", user: "30代 男性（新築）" },
+                    { text: "何社か見積もりを取りましたが、一番説明が丁寧で価格も納得感がありました。補助金の申請も代行してくれたので、面倒な手続きがなく助かりました。", user: "50代 女性（戸建て）" },
+                    { text: "電気自動車（EV）への乗り換えに合わせて設置しました。自宅で充電できるのでガソリンスタンドに行く手間がなくなり、燃料費も大幅に浮いています。", user: "40代 男性（戸建て/EV所有）" }
+                  ].map((voice, idx) => (
+                    <FadeIn key={idx} delay={idx * 150}>
+                      <div className="bg-white p-8 rounded-xl shadow-lg border border-gray-100 relative h-full">
+                        <div className="text-orange-200 absolute top-4 left-4"><Quote className="w-12 h-12 opacity-50" /></div>
+                        <p className="text-gray-600 mb-6 relative z-10 leading-relaxed mt-4">「{voice.text}」</p>
+                        <div className="flex items-center">
+                          <div className="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center text-gray-500 mr-3">
+                            <User className="w-6 h-6" />
+                          </div>
+                          <div><p className="font-bold text-sm text-gray-800">{voice.user}</p></div>
+                        </div>
+                      </div>
+                    </FadeIn>
+                  ))}
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ==================== FLOW VIEW ==================== */}
+        {currentView === 'flow' && (
+          <div className="animate-fade-in">
+            <div className="bg-gray-100 py-12 mb-12">
+              <div className="container mx-auto px-6 text-center">
+                <h1 className="text-3xl font-bold text-gray-800">全体の流れ</h1>
+                <p className="text-gray-500 mt-2">Process</p>
+              </div>
+            </div>
+            <section className="py-10 bg-white">
+              <div className="container mx-auto px-6 max-w-4xl space-y-6">
+                {[
+                  { icon: MessageCircle, title: "ご相談", text: "お客様のご要望や現在のお困りごとをヒアリングいたします。" },
+                  { icon: Calculator, title: "お見積り+\nシミュレーション", text: "設置費用のお見積りと、導入による電気代削減効果をシミュレーションします。" },
+                  { icon: MapPin, title: "お打合せ+\n現地調査", text: "専門スタッフが現地を訪問し、屋根の形状や日当たりなどを詳細に調査します。" },
+                  { icon: FileSignature, title: "補助金申請", text: "国や自治体の補助金申請手続きをサポート・代行いたします。" },
+                  { icon: Handshake, title: "ご契約", text: "ご契約内容にご納得いただけましたら、正式にご契約となります。" },
+                  { icon: Banknote, title: "お支払い", text: "ご契約内容に基づき、お支払いのお手続きをお願いいたします。\n※リフォームローンご利用の場合は、設備導入後のお支払いとなります。" },
+                  { icon: Wrench, title: "設置工事", text: "安全・確実に施工を行います。近隣への配慮も徹底いたします。" },
+                  { icon: HandCoins, title: "補助金交付", text: "設置完了後、完了報告を行い、交付期日に補助金が交付されます。" },
+                  { icon: Shield, title: "定期メンテナンス", text: "設置後も長く安心してご利用いただけるよう、定期的なメンテナンスを行います。" }
+                ].map((step, idx) => (
+                  <FadeIn key={idx} delay={50}>
+                    <div className="flex flex-col md:flex-row items-center bg-white p-6 rounded-xl shadow-md border-l-8 border-orange-500">
+                      <div className="flex-shrink-0 mb-4 md:mb-0 md:mr-8 text-center">
+                        <div className="w-16 h-16 bg-orange-500 text-white rounded-full flex items-center justify-center text-2xl font-bold shadow mx-auto">
+                          <step.icon className="w-8 h-8" />
+                        </div>
+                        <p className="text-orange-500 font-bold text-xs mt-2">STEP {idx + 1}</p>
+                      </div>
+                      <div className="flex-grow text-center md:text-left">
+                        <h3 className="font-bold text-xl text-gray-800 mb-2">{step.title}</h3>
+                        <p className="text-gray-600 text-sm whitespace-pre-line">{step.text}</p>
+                      </div>
+                    </div>
+                  </FadeIn>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ==================== SUBSIDY VIEW ==================== */}
+        {currentView === 'subsidy' && (
+          <div className="animate-fade-in">
+             <div className="bg-gray-100 py-12 mb-12">
+               <div className="container mx-auto px-6 text-center">
+                 <h1 className="text-3xl font-bold text-gray-800">補助金について</h1>
+                 <p className="text-gray-500 mt-2">Subsidy</p>
+               </div>
+             </div>
+             <section className="py-10 bg-white">
+                <div className="container mx-auto px-6">
+                    <p className="text-center text-gray-600 mb-10">国の補助金を活用したお得な導入プラン例です。詳細はお問合せください。</p>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        {[
+                          { icon: Calendar, title: "2026年補助金について", sub: "最新の制度概要", text: "国や自治体の最新補助金情報を解説します。予算や対象機器についてご確認ください。", tag: true },
+                          { icon: FileText, title: "補助金申請に必要なもの", sub: "準備書類のご案内", text: "申請に必要な書類（図面、本人確認書類など）の一覧です。漏れのないようサポートします。", tag: false },
+                          { icon: ListChecks, title: "補助金申請の流れ", sub: "交付までのステップ", text: "ご相談から申請、工事、完了報告、そして交付までの全体的な流れをご説明します。", tag: false }
+                        ].map((plan, idx) => (
+                           <FadeIn key={idx} delay={idx * 100}>
+                              <div className="bg-white p-6 rounded-xl shadow-md border-t-4 border-orange-500 h-full text-center flex flex-col items-center">
+                                  <div className="mb-4 text-orange-500 bg-orange-50 p-3 rounded-full">
+                                      <plan.icon className="w-6 h-6" />
+                                  </div>
+                                  <h3 className="font-bold text-lg mb-2 text-gray-800">{plan.title}</h3>
+                                  <p className="text-sm text-gray-500">{plan.desc}</p>
+                              </div>
+                           </FadeIn>
+                        ))}
+                    </div>
+                </div>
+            </section>
+          </div>
+        )}
+
+        {/* ==================== PRODUCTS VIEW ==================== */}
+        {currentView === 'products' && (
+          <div className="animate-fade-in">
+             <div className="bg-gray-100 py-12 mb-12"><div className="container mx-auto px-6 text-center"><h1 className="text-3xl font-bold text-gray-800">製品紹介・取扱メーカー</h1><p className="text-gray-500 mt-2">Products & Makers</p></div></div>
+            <section className="py-10 bg-white">
+                <div className="container mx-auto px-6">
+                    <div className="flex flex-col md:flex-row gap-12 items-center">
+                        <div className="w-full md:w-1/2">
+                          <FadeIn>
+                            <h3 className="text-xl font-bold mb-4 text-gray-700">信頼できるトップメーカーの製品</h3>
+                            <p className="text-gray-600 mb-6 leading-relaxed">A-RIZEでは、信頼できるトップメーカーの製品のみを取り扱っています。耐久性、発電効率、保証内容を厳しくチェックし、お客様の環境に最適なパネルを選定します。</p>
+                            <div className="grid grid-cols-2 gap-4 mt-8">
+                                <div className="bg-gray-50 p-4 rounded text-center text-gray-500 font-bold border border-gray-100 flex flex-col items-center justify-center">
+                                  <Factory className="mb-2 text-orange-500 w-8 h-8" />
+                                  国内主要メーカー
+                                </div>
+                                <div className="bg-gray-50 p-4 rounded text-center text-gray-500 font-bold border border-gray-100 flex flex-col items-center justify-center">
+                                  <Globe className="mb-2 text-orange-500 w-8 h-8" />
+                                  海外高効率パネル
+                                </div>
+                            </div>
+                          </FadeIn>
+                        </div>
+                        <div className="w-full md:w-1/2">
+                           <FadeIn delay={200}>
+                             <img src="https://images.unsplash.com/photo-1508514177221-188b1cf2f26f?auto=format&fit=crop&q=80" alt="製品紹介イメージ" className="w-full rounded-xl shadow-lg" />
+                           </FadeIn>
+                        </div>
+                    </div>
+                </div>
+            </section>
+          </div>
+        )}
+
+        {/* ==================== FAQ VIEW ==================== */}
+        {currentView === 'faq' && (
+           <div className="animate-fade-in">
+             <div className="bg-gray-100 py-12 mb-12"><div className="container mx-auto px-6 text-center"><h1 class="text-3xl font-bold text-gray-800">よくあるご質問</h1><p class="text-gray-500 mt-2">Q&A</p></div></div>
+            <section className="py-10 bg-white">
+                <div className="container mx-auto px-6 max-w-6xl">
+                    {/* Category Filter Buttons */}
+                    <div className="flex flex-wrap gap-2 justify-center mb-8 overflow-x-auto pb-4 hide-scrollbar">
+                        {faqCategories.map((cat, idx) => (
+                            <button 
+                                key={idx}
+                                onClick={() => setActiveCategory(cat)}
+                                className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
+                                    activeCategory === cat 
+                                    ? 'bg-orange-500 text-white shadow-md' 
+                                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                                }`}
+                            >
+                                {cat}
+                            </button>
+                        ))}
+                    </div>
+
+                    <div className="max-w-3xl mx-auto space-y-4 mb-8">
+                        {filteredFaqs.length > 0 ? (
+                            filteredFaqs.map((item, idx) => (
+                            <FadeIn key={idx} delay={idx * 50}>
+                                <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-6 hover:shadow-md transition-shadow">
+                                    <div className="flex items-start gap-3 mb-2">
+                                        <span className="text-orange-500 font-bold text-lg shrink-0">Q.</span>
+                                        <div>
+                                            <span className="text-xs font-bold text-orange-400 bg-orange-50 px-2 py-1 rounded-full mb-2 inline-block">{item.category}</span>
+                                            <h3 className="font-bold text-gray-800 text-base">{item.q}</h3>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-start gap-3 pl-8 border-l-2 border-gray-100 ml-2 mt-3">
+                                        <span className="text-gray-400 font-bold shrink-0">A.</span>
+                                        <p className="text-gray-600 text-sm whitespace-pre-line leading-relaxed">{item.a}</p>
+                                    </div>
+                                </div>
+                            </FadeIn>
+                            ))
+                        ) : (
+                            <div className="text-center py-10 text-gray-400">
+                                <p>該当するご質問はありません。</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </section>
+           </div>
+        )}
+
+        {/* ==================== COMPANY VIEW ==================== */}
+        {currentView === 'company' && (
+           <div className="animate-fade-in">
+            <div className="bg-gray-100 py-12 mb-12"><div className="container mx-auto px-6 text-center"><h1 class="text-3xl font-bold text-gray-800">会社概要</h1><p class="text-gray-500 mt-2">Company Profile</p></div></div>
+            <div className="container mx-auto px-6 max-w-4xl py-10">
+                
+                <FadeIn>
+                  <div className="mb-16 bg-white p-8 md:p-12 rounded-xl shadow-sm border border-gray-100">
+                      <div className="text-center mb-10">
+                          <span className="text-orange-500 font-bold text-sm tracking-widest uppercase">MESSAGE</span>
+                          <h2 className="text-2xl md:text-3xl font-bold text-gray-800 mt-4 leading-relaxed">確かな技術で、<br className="md:hidden" />未来へ続く「安心」を。</h2>
+                      </div>
+                      <div className="text-gray-600 leading-8 space-y-6 text-justify md:text-left">
+                          <p>
+                              太陽光発電は、設置して終わりではありません。そこから20年、30年と続く、長いエネルギー利用の始まりです。
+                              だからこそ、私たちエーライズが何よりも大切にしているのは「誠実な施工」と「万全のサポート」です。
+                          </p>
+                          <p>
+                              昨今、エネルギー価格の高騰や災害時の電力確保など、自家発電の重要性は高まっています。しかし、それを支えるのは土台となる確かな技術力です。
+                              私たちは、創業以来、積み重ねてきたノウハウを活かし、お客様の屋根や土地に最適なプランニングと、台風や地震にも耐えうる安全な施工をお約束します。
+                          </p>
+                          <p>
+                              「エーライズに任せてよかった」。
+                              数十年後にそう言っていただけるよう、社員一同、真摯に仕事に向き合ってまいります。
+                              皆様の生涯のパートナーとして、ぜひ私たちをお選びください。
+                          </p>
+                      </div>
+                      <div className="mt-10 text-right font-bold text-gray-800">
+                          <p>株式会社エーライズ</p>
+                          <p className="mt-1">代表取締役　浅上 優</p>
+                      </div>
+                  </div>
+                </FadeIn>
+
+                <FadeIn delay={200}>
+                  <div className="bg-white rounded-lg shadow-lg overflow-hidden border border-gray-100 mb-12">
+                      <table className="w-full text-left border-collapse">
+                          <tbody>
+                              <tr className="border-b border-gray-100 hover:bg-gray-50 transition"><th className="py-6 px-6 bg-gray-50 font-bold text-gray-700 w-1/3 md:w-1/4 align-top">会社名</th><td className="py-6 px-6 text-gray-600">株式会社エーライズ</td></tr>
+                              <tr className="border-b border-gray-100 hover:bg-gray-50 transition"><th className="py-6 px-6 bg-gray-50 font-bold text-gray-700 align-top">代表者</th><td className="py-6 px-6 text-gray-600">代表取締役　浅上 優</td></tr>
+                              <tr className="border-b border-gray-100 hover:bg-gray-50 transition"><th className="py-6 px-6 bg-gray-50 font-bold text-gray-700 align-top">所在地</th><td className="py-6 px-6 text-gray-600">〒194-0012<br />東京都町田市金森4-7-1 シャトーレ南町田A 1F</td></tr>
+                              <tr className="border-b border-gray-100 hover:bg-gray-50 transition"><th className="py-6 px-6 bg-gray-50 font-bold text-gray-700 align-top">TEL</th><td className="py-6 px-6 text-gray-600">042-850-5138</td></tr>
+                              <tr className="border-b border-gray-100 hover:bg-gray-50 transition"><th className="py-6 px-6 bg-gray-50 font-bold text-gray-700 align-top">FAX</th><td className="py-6 px-6 text-gray-600">042-850-5139</td></tr>
+                              <tr className="hover:bg-gray-50 transition"><th className="py-6 px-6 bg-gray-50 font-bold text-gray-700 align-top">メールアドレス</th><td className="py-6 px-6 text-gray-600">info@a-rise.ltd</td></tr>
+                          </tbody>
+                      </table>
+                  </div>
+                </FadeIn>
+
+                {/* Access content merged here */}
+                <FadeIn delay={400}>
+                  <div className="bg-white rounded-xl shadow-lg overflow-hidden flex flex-col md:flex-row mb-8 border border-gray-100">
+                     <div className="w-full md:w-1/2 h-64 md:h-auto bg-gray-200">
+                        <iframe 
+                          src="https://maps.google.com/maps?q=東京都町田市金森4-7-1+株式会社エーライズ&t=&z=15&ie=UTF8&iwloc=&output=embed"
+                          width="100%" 
+                          height="100%" 
+                          style={{ border:0 }} 
+                          allowFullScreen="" 
+                          loading="lazy" 
+                          referrerPolicy="no-referrer-when-downgrade" 
+                          className="grayscale opacity-80"
+                        ></iframe>
+                     </div>
+                     <div className="w-full md:w-1/2 p-8 flex flex-col justify-center">
+                        <h3 className="font-bold text-xl text-gray-800 mb-4">アクセス</h3>
+                        <p className="font-bold text-gray-800 mb-2">株式会社エーライズ</p>
+                        <p className="text-sm text-gray-600 mb-6">〒194-0012<br />東京都町田市金森4-7-1 シャトーレ南町田A 1F</p>
+                        <div className="text-sm text-gray-500 space-y-3">
+                            <p className="flex items-center"><Phone className="text-orange-500 w-5 h-5 mr-3" /> 042-850-5138</p>
+                            <p className="flex items-center"><Mail className="text-orange-500 w-5 h-5 mr-3" /> info@a-rise.ltd</p>
+                        </div>
+                     </div>
+                  </div>
+                </FadeIn>
+            </div>
+           </div>
+        )}
+
+        {/* ==================== CONTACT VIEW ==================== */}
+        {currentView === 'contact' && (
+           <div className="animate-fade-in">
+            <div className="bg-gray-100 py-12 mb-12"><div className="container mx-auto px-6 text-center"><h1 class="text-3xl font-bold text-gray-800">お問合せ</h1><p class="text-gray-500 mt-2">Contact</p></div></div>
+            <section className="py-10 bg-white">
+                <div className="container mx-auto px-6 max-w-2xl">
+                    <div className="text-center mb-12">
+                        <p className="text-gray-600 mb-6 text-lg">ご相談のご依頼は、<br className="md:hidden" />以下のフォームよりお気軽にご連絡ください。<br />担当者が親身に対応させていただきます。</p>
+                    </div>
+
+                    <FadeIn>
+                        <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); alert('送信しました（デモ）'); }}>
+                            <div>
+                                <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">氏名 <span className="text-red-500">*</span></label>
+                                <input type="text" id="name" required className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition" placeholder="山田 太郎" />
+                            </div>
+                            <div>
+                                <label htmlFor="furigana" className="block text-sm font-medium text-gray-700 mb-1">フリガナ <span className="text-red-500">*</span></label>
+                                <input type="text" id="furigana" required className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition" placeholder="ヤマダ タロウ" />
+                            </div>
+                            <div>
+                                <label htmlFor="address" className="block text-sm font-medium text-gray-700 mb-1">住所 <span className="text-red-500">*</span></label>
+                                <input type="text" id="address" required className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition" placeholder="東京都町田市..." />
+                            </div>
+                            <div>
+                                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">メールアドレス <span className="text-red-500">*</span></label>
+                                <input type="email" id="email" required className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition" placeholder="your@email.com" />
+                            </div>
+                            <div>
+                                <label htmlFor="tel" className="block text-sm font-medium text-gray-700 mb-1">電話番号（携帯番号） <span className="text-red-500">*</span></label>
+                                <input type="tel" id="tel" required className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition" placeholder="090-1234-5678" />
+                            </div>
+                            <div>
+                                <label htmlFor="message" className="block text-sm font-medium text-gray-700 mb-1">お問合せ内容 <span className="text-red-500">*</span></label>
+                                <textarea id="message" required rows="5" className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition" placeholder="ご質問やご相談内容をご記入ください"></textarea>
+                            </div>
+                            <div className="flex items-center justify-center mb-6">
+                              <input 
+                                type="checkbox" 
+                                id="privacy" 
+                                required 
+                                className="w-4 h-4 text-orange-500 border-gray-300 rounded focus:ring-orange-500" 
+                              />
+                              <label htmlFor="privacy" className="ml-2 text-sm text-gray-700">
+                                <a onClick={() => navigateTo('privacy')} className="text-orange-500 hover:underline cursor-pointer">プライバシーポリシー</a>に同意する <span className="text-red-500">*</span>
+                              </label>
+                            </div>
+                            <div className="text-center">
+                                <Button className="w-full md:w-auto min-w-[200px]" type="submit">送信する</Button>
+                            </div>
+                        </form>
+                    </FadeIn>
+                </div>
+            </section>
+           </div>
+        )}
+
+        {/* ==================== PRIVACY POLICY VIEW ==================== */}
+        {currentView === 'privacy' && (
+           <div className="animate-fade-in">
+            <div className="bg-gray-100 py-12 mb-12"><div className="container mx-auto px-6 text-center"><h1 class="text-3xl font-bold text-gray-800">プライバシーポリシー</h1><p class="text-gray-500 mt-2">Privacy Policy</p></div></div>
+            <section className="py-10 bg-white">
+                <div className="container mx-auto px-6 max-w-4xl space-y-8">
+                   <div className="bg-white p-8 md:p-12 rounded-xl shadow-sm border border-gray-100 text-gray-700 leading-relaxed text-sm md:text-base">
+                     <h2 className="text-xl font-bold text-gray-900 mb-6 text-center">プライバシーポリシー（個人情報保護方針）</h2>
+                     <p className="mb-8">株式会社エーライズ（以下「当社」といいます。）は、当社の運営するウェブサイト（以下「本サイト」といいます。）における、お客様の個人情報の取扱いについて、以下のとおりプライバシーポリシー（以下「本ポリシー」といいます。）を定めます。</p>
+                     
+                     <div className="space-y-8">
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">第1条（基本方針）</h3>
+                            <p>当社は、個人情報の保護に関する法律（以下「個人情報保護法」といいます。）その他の関連法令・ガイドラインを遵守し、個人情報を適正に取り扱うとともに、安全管理について適切な措置を講じます。</p>
+                        </section>
+
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">第2条（事業者情報）</h3>
+                            <dl className="grid grid-cols-1 md:grid-cols-[120px_1fr] gap-2">
+                                <dt className="font-bold">法人名：</dt><dd>株式会社エーライズ</dd>
+                                <dt className="font-bold">住所：</dt><dd>〒194-0012 東京都町田市金森４丁目７－１ シャトーレ南町田 A 1F</dd>
+                                <dt className="font-bold">電話番号：</dt><dd>042-850-5138</dd>
+                                <dt className="font-bold">代表者名：</dt><dd>浅上 優</dd>
+                            </dl>
+                        </section>
+
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">第3条（個人情報の取得）</h3>
+                            <p className="mb-3">当社は、本サイトのお問い合わせフォーム、資料請求、お見積り依頼等を通じて、適法かつ公正な手段により、以下の個人情報を取得いたします。</p>
+                            <ul className="list-disc ml-6 space-y-1">
+                                <li>氏名、フリガナ</li>
+                                <li>住所</li>
+                                <li>電話番号（携帯電話番号を含む）</li>
+                                <li>メールアドレス</li>
+                                <li>その他、太陽光発電システム等の設置検討に必要な情報（例：ご自宅の状況、現在の電力使用状況等、お客様が任意に入力された情報）</li>
+                            </ul>
+                        </section>
+
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">第4条（個人情報の利用目的）</h3>
+                            <p className="mb-3">当社は、取得した個人情報を、以下の目的の範囲内で利用いたします。</p>
+                            <ul className="list-disc ml-6 space-y-1">
+                                <li>太陽光発電システム、蓄電池、その他当社が取り扱う商品・サービス（以下「当社サービス」といいます。）に関するお問い合わせ、ご相談、お見積り依頼への対応のため</li>
+                                <li>当社サービスに関する資料、お見積書等の送付のため</li>
+                                <li>当社サービスに関する現地調査の日程調整、実施のため</li>
+                                <li>当社サービスの提供、施工、設置、およびアフターサービス（メンテナンス、保証等）の実施のため</li>
+                                <li>当社サービスに関する新商品、キャンペーン、イベント等の情報提供（メールマガジン配信、DM送付等）のため</li>
+                                <li>当社サービスの改善、新サービスの開発、およびマーケティング分析のためのアンケート調査等の実施のため</li>
+                                <li>上記の利用目的に付随する業務の遂行のため</li>
+                            </ul>
+                        </section>
+
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">第5条（個人情報の安全管理措置）</h3>
+                            <p>当社は、取り扱う個人情報の漏えい、滅失または毀損の防止、その他個人情報の安全管理のために、組織的、人的、物理的、技術的な安全管理措置を講じ、必要かつ適切な監督を行います。</p>
+                        </section>
+
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">第6条（個人情報の第三者への提供）</h3>
+                            <p className="mb-3">当社は、次のいずれかに該当する場合を除き、あらかじめお客様の同意を得ることなく、個人情報を第三者に提供いたしません。</p>
+                            <ul className="list-disc ml-6 space-y-1 mb-4">
+                                <li>法令に基づく場合</li>
+                                <li>人の生命、身体または財産の保護のために必要がある場合であって、本人の同意を得ることが困難であるとき</li>
+                                <li>公衆衛生の向上または児童の健全な育成の推進のために特に必要がある場合であって、本人の同意を得ることが困難であるとき</li>
+                                <li>国の機関もしくは地方公共団体またはその委託を受けた者が法令の定める事務を遂行することに対して協力する必要がある場合であって、本人の同意を得ることにより当該事務の遂行に支障を及ぼすおそれがあるとき</li>
+                            </ul>
+                            <p><strong>（業務委託）</strong><br />第4条に定める利用目的の達成に必要な範囲内において、個人情報の取扱いを第三者（例：施工・工事を行う提携業者、商品の配送業者、システム保守業者等）に委託する場合があります。この場合、当社は、当該委託先に対し、個人情報の安全管理が図られるよう、必要かつ適切な監督を行います。</p>
+                        </section>
+
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">第7条（個人情報の開示・訂正・利用停止等）</h3>
+                            <p>当社は、ご本人から、個人情報保護法の定めに基づき個人情報の開示、訂正、追加、削除、利用停止、または消去（以下「開示等」といいます。）を求められたときは、ご本人からのご請求であることを確認の上で、遅滞なく対応いたします。 ただし、個人情報保護法その他の法令により、当社が開示等の義務を負わない場合は、この限りではありません。 開示等のご請求は、第9条のお問い合わせ窓口までご連絡ください。</p>
+                        </section>
+
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">第8条（Cookie（クッキー）等の使用）</h3>
+                            <p className="mb-3">本サイトでは、お客様の利便性の向上、利用状況の分析、および広告配信のために、Cookie（クッキー）および類似の技術を使用することがあります。<br />お客様は、ブラウザの設定を変更することにより、Cookieの使用を無効化することができます。ただし、Cookieを無効化した場合、本サイトの一部の機能をご利用いただけなくなる場合があります。</p>
+                            <p><strong>（アクセス解析）</strong><br />本サイトでは、Google LLCが提供する「Google Analytics」を利用して、サイトの利用状況を分析しています。Google Analyticsは、Cookieを利用してお客様の情報を収集しますが、収集される情報に個人を特定する情報は含まれておりません。収集される情報の詳細については、「Google のサービスを使用するサイトやアプリから収集した情報の Google による使用」をご確認ください。</p>
+                        </section>
+
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">第9条（お問い合わせ窓口）</h3>
+                            <p className="mb-3">当社の個人情報の取扱いに関するご質問、苦情、その他のお問い合わせは、下記までお願いいたします。</p>
+                            <div className="bg-gray-50 p-4 rounded-lg">
+                                <dl className="grid grid-cols-1 md:grid-cols-[100px_1fr] gap-2">
+                                    <dt className="font-bold">窓口：</dt><dd>株式会社エーライズ 個人情報取扱窓口</dd>
+                                    <dt className="font-bold">住所：</dt><dd>〒194-0012 東京都町田市金森４丁目７－１ シャトーレ南町田 A 1F</dd>
+                                    <dt className="font-bold">電話番号：</dt><dd>042-850-5138</dd>
+                                    <dt className="font-bold">E-mail：</dt><dd>cs@a-rise.ltd</dd>
+                                    <dt className="font-bold">受付時間：</dt><dd>平日 9:00～18:00</dd>
+                                </dl>
+                            </div>
+                        </section>
+
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">第10条（プライバシーポリシーの変更）</h3>
+                            <p>当社は、法令の改正、事業内容の変更等に対応するため、必要に応じて本ポリシーを変更することがあります。変更後のプライバシーポリシーは、本サイト上に掲載した時点から効力を生じるものとします。</p>
+                        </section>
+
+                        <p className="text-right text-sm text-gray-500 mt-8">制定日：2026年1月1日</p>
+                     </div>
+                   </div>
+                </div>
+            </section>
+           </div>
+        )}
+
+        {/* ==================== TERMS VIEW ==================== */}
+        {currentView === 'terms' && (
+           <div className="animate-fade-in">
+            <div className="bg-gray-100 py-12 mb-12"><div className="container mx-auto px-6 text-center"><h1 class="text-3xl font-bold text-gray-800">サイト利用規約</h1><p class="text-gray-500 mt-2">Terms of Service</p></div></div>
+            <section className="py-10 bg-white">
+                <div className="container mx-auto px-6 max-w-4xl space-y-8">
+                   <div className="bg-white p-8 md:p-12 rounded-xl shadow-sm border border-gray-100 text-gray-700 leading-relaxed text-sm md:text-base">
+                     <h2 className="text-xl font-bold text-gray-900 mb-6 text-center">サイト利用規約</h2>
+                     <p className="mb-8">本サイト利用規約（以下「本規約」といいます。）は、株式会社エーライズ（以下「当社」といいます。）が運営・提供するWEBサイト（以下「本サイト」といいます。）の利用に関する条件を、本サイトの利用者（以下「利用者」といいます。）と当社との間で定めるものです。</p>
+                     
+                     <div className="space-y-8">
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">第1条（総則・適用範囲）</h3>
+                            <ul className="list-disc ml-6 space-y-1">
+                                <li>利用者は、本サイトを利用することをもって、本規約の全ての記載内容に有効かつ取消不能な同意をしたものとみなされます。</li>
+                                <li>当社が本サイト上で随時掲載する諸注意等（以下「諸注意等」といいます。）は、本規約の一部を構成するものとします。</li>
+                                <li>本規約と諸注意等の内容が相反し、または矛盾する場合、諸注意等が優先して適用されるものとします。</li>
+                            </ul>
+                        </section>
+
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">第2条（本規約の変更）</h3>
+                            <ul className="list-disc ml-6 space-y-1">
+                                <li>当社は、当社の判断により、利用者の事前の承諾を得ることなく、いつでも本規約を変更できるものとします。</li>
+                                <li>変更後の本規約は、当社が別途定める場合を除き、本サイト上に表示した時点から効力を生じるものとします。</li>
+                                <li>利用者が本規約の変更後に本サイトを利用した場合、当該利用者は変更後の本規約に同意したものとみなされます。</li>
+                            </ul>
+                        </section>
+
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">第3条（本サイトの提供・中断・変更）</h3>
+                            <p className="mb-3">当社は、利用者に事前の通知をすることなく、本サイトの内容の全部または一部を変更、追加、または廃止することができるものとします。</p>
+                            <p className="mb-3">当社は、以下のいずれかの事由が生じた場合、利用者に事前の通知をすることなく、本サイトの運営を一時的または恒久的に中断または停止することができるものとします。</p>
+                            <ul className="list-disc ml-6 space-y-1 mb-3">
+                                <li>本サイトの提供に必要なサーバー、システム等の保守・点検（定期的または緊急）を行う場合</li>
+                                <li>火災、停電、天災地変（地震、噴火、洪水、津波等）等の不可抗力により、本サイトの提供が困難となった場合</li>
+                                <li>その他、当社が運用上または技術上、本サイトの提供の中断または停止が必要であると判断した場合</li>
+                            </ul>
+                            <p>当社は、前各項に定める措置によって利用者に生じた損害について、一切の責任を負わないものとします。</p>
+                        </section>
+
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">第4条（禁止事項）</h3>
+                            <p className="mb-3">利用者は、本サイトの利用にあたり、以下の各号のいずれかに該当する行為または該当すると当社が判断する行為をしてはなりません。</p>
+                            <ul className="list-disc ml-6 space-y-1">
+                                <li>法令、裁判所の判決、決定もしくは命令、または法令上拘束力のある行政措置に違反する行為</li>
+                                <li>公序良俗に反する行為</li>
+                                <li>当社または第三者の著作権、商標権、特許権等の知的財産権、名誉権、プライバシー権、その他法令上または契約上の権利を侵害する行為</li>
+                                <li>当社に対し、虚偽の情報（お問い合わせフォームへの入力を含む）を提供する行為</li>
+                                <li>本サイトの運営を妨害するおそれのある行為（サーバーへの過度な負荷をかける行為、コンピュータウイルス等の有害なプログラムを送信する行為を含む）</li>
+                                <li>本サイトの情報を、当社の許可なく商業目的で利用する行為</li>
+                                <li>当社の信用を毀損し、または当社の財産を侵害する行為</li>
+                                <li>反社会的勢力等への利益供与行為</li>
+                                <li>その他、当社が不適切と判断する行為</li>
+                            </ul>
+                        </section>
+
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">第5条（知的財産権）</h3>
+                            <p>本サイトに含まれるすべてのコンテンツ（文章、画像、動画、ロゴ、デザイン、プログラム等）に関する著作権、商標権、その他一切の知的財産権は、当社または当社に利用を許諾した正当な権利者に帰属します。利用者は、私的利用など法律によって認められる範囲を超えて、これらの情報を無断で使用（複製、改変、転載、配布等）することはできません。</p>
+                        </section>
+
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">第6条（免責事項）</h3>
+                            <ul className="list-disc ml-6 space-y-1">
+                                <li>当社は、本サイトに掲載する情報について、その正確性、完全性、最新性、有用性、特定目的への適合性等について、明示的にも黙示的にも何ら保証するものではありません。利用者は、自己の責任において本サイトの情報を利用するものとします。</li>
+                                <li>本サイトに掲載されている太陽光発電システム等に関する情報（発電シミュレーション、費用見積もり例等を含む）は、あくまで参考情報であり、個々の状況（設置場所、天候、利用状況等）によって実際の導入結果とは異なる場合があります。</li>
+                                <li>当社は、本サイトの利用に関連して利用者に生じた一切の損害（本サイトの利用中断・停止、情報の変更・削除、コンピュータウイルスへの感染、データの消失等による損害を含む）について、当社の故意または重過失による場合を除き、いかなる責任も負わないものとします。</li>
+                                <li>本サイトからリンクされている、または本サイトへリンクしている当社以外の第三者が運営するウェブサイト（以下「リンクサイト」といいます。）の内容は、当社の管理下にあるものではありません。当社は、リンクサイトの利用により生じたいかなる損害についても責任を負わないものとします。</li>
+                            </ul>
+                        </section>
+
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">第7条（個人情報の取扱い）</h3>
+                            <p>当社は、本サイトの利用に関連して取得した利用者の個人情報について、当社が別途定める「プライバシーポリシー」に基づき、適正に取り扱うものとします。</p>
+                        </section>
+
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">第8条（反社会的勢力の排除）</h3>
+                            <p>利用者は、自己が暴力団、暴力団員、暴力団準構成員、暴力団関係企業、総会屋等、社会運動等標ぼうゴロまたは特殊知能暴力集団等、その他これらに準ずる者（総称して「反社会的勢力」といいます。）に該当しないこと、および反社会的勢力との間で社会的に非難されるべき関係を有していないことを表明し、保証します。</p>
+                        </section>
+
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">第9条（分離可能性）</h3>
+                            <p>本規約のいずれかの条項またはその一部が、法令等により無効または執行不能と判断された場合であっても、本規約の残りの部分は、継続して完全に効力を有するものとします。</p>
+                        </section>
+
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">第10条（準拠法および管轄裁判所）</h3>
+                            <ul className="list-disc ml-6 space-y-1">
+                                <li>本規約の成立、効力、履行および解釈に関しては、日本法が適用されるものとします。</li>
+                                <li>本規約または本サイトの利用に関して、当社と利用者との間で紛争が生じた場合、当社の本店所在地を管轄する地方裁判所または簡易裁判所を第一審の専属的合意管轄裁判所とします。</li>
+                            </ul>
+                        </section>
+
+                        <section>
+                            <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-3">附則</h3>
+                            <p className="text-right text-sm text-gray-500">制定日：2026年1月1日</p>
+                        </section>
+                     </div>
+                   </div>
+                </div>
+            </section>
+           </div>
+        )}
+
+        {/* ==================== SITEMAP VIEW ==================== */}
+        {currentView === 'sitemap' && (
+           <div className="animate-fade-in">
+            <div className="bg-gray-100 py-12 mb-12"><div className="container mx-auto px-6 text-center"><h1 class="text-3xl font-bold text-gray-800">サイトマップ</h1><p class="text-gray-500 mt-2">Sitemap</p></div></div>
+            <section className="py-10 bg-white">
+                <div className="container mx-auto px-6 max-w-4xl">
+                   <div className="bg-white p-8 rounded-xl shadow-sm border border-gray-100">
+                     <ul className="space-y-4">
+                       <li>
+                         <button onClick={() => navigateTo('home')} className="text-lg font-bold text-gray-800 hover:text-orange-500 transition">ホーム</button>
+                       </li>
+                       {navLinks.map(link => (
+                         <li key={link.id} className="ml-4 border-b border-gray-100 pb-2">
+                            <button onClick={() => navigateTo(link.id)} className="text-gray-600 hover:text-orange-500 transition flex items-center">
+                              <ArrowRight className="w-4 h-4 mr-2 text-orange-300" />
+                              {link.label}
+                            </button>
+                         </li>
+                       ))}
+                       <li className="ml-4 border-b border-gray-100 pb-2">
+                          <button onClick={() => navigateTo('contact')} className="text-gray-600 hover:text-orange-500 transition flex items-center">
+                            <ArrowRight className="w-4 h-4 mr-2 text-orange-300" />
+                            お問合せ
+                          </button>
+                       </li>
+                       <li className="pt-4">
+                          <span className="text-sm font-bold text-gray-500">その他</span>
+                          <ul className="mt-2 space-y-2 ml-4">
+                            <li><button onClick={() => navigateTo('privacy')} className="text-sm text-gray-600 hover:text-orange-500">プライバシーポリシー</button></li>
+                            <li><button onClick={() => navigateTo('terms')} className="text-sm text-gray-600 hover:text-orange-500">サイト利用規約</button></li>
+                          </ul>
+                       </li>
+                     </ul>
+                   </div>
+                </div>
+            </section>
+           </div>
+        )}
+
+      </main>
+
+      {/* Footer */}
+      <footer className="bg-gray-800 text-white py-12 border-t border-gray-700">
+        <div className="container mx-auto px-6">
+          <div className="flex flex-col md:flex-row justify-between items-start gap-10 mb-10">
+            {/* Logo Info */}
+            <div className="md:w-1/3">
+              <div className="flex items-center gap-2 mb-4">
+                <Home className="text-orange-500 w-6 h-6" />
+                <span className="text-2xl font-bold">A-RIZE</span>
+              </div>
+              <p className="text-gray-400 text-sm mb-4">株式会社エーライズ</p>
+              
+              <div className="mb-6">
+                <a href="https://a-rise.ltd/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center text-xs text-gray-300 border border-gray-600 px-4 py-2 rounded hover:bg-gray-700 hover:text-white hover:border-gray-500 transition duration-300">
+                  エーライズコーポレートサイト <ExternalLink className="ml-2 w-3 h-3" />
+                </a>
+              </div>
+              
+              <div className="flex items-center gap-4">
+                <a href="https://www.instagram.com/a_rise_group/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-gray-700 hover:bg-gradient-to-tr hover:from-[#f09433] hover:via-[#dc2743] hover:to-[#bc1888] transition duration-300 text-white">
+                  <Instagram className="w-5 h-5" />
+                </a>
+                <button onClick={() => navigateTo('contact')} className="bg-orange-500 text-white text-sm font-bold py-2.5 px-6 rounded-full hover:bg-orange-600 transition shadow-md flex items-center">
+                  お問合せ
+                </button>
+              </div>
+            </div>
+
+            {/* Sitemap */}
+            <div className="md:w-2/3 w-full">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-8 text-sm text-gray-400">
+                {navLinks.map(link => (
+                  <button key={link.id} onClick={() => navigateTo(link.id)} className="text-left hover:text-white transition">
+                    {link.label}
+                  </button>
+                ))}
+                <button onClick={() => navigateTo('home')} className="text-left hover:text-white transition">ホーム</button>
+              </div>
+
+              <div className="mt-8 pt-6 border-t border-gray-700 flex flex-wrap gap-x-6 gap-y-3 text-xs text-gray-500">
+                <button onClick={() => navigateTo('privacy')} className="hover:text-white transition text-left">プライバシーポリシー</button>
+                <button onClick={() => navigateTo('terms')} className="hover:text-white transition text-left">サイト利用規約</button>
+                <button onClick={() => navigateTo('sitemap')} className="hover:text-white transition text-left">サイトマップ</button>
+              </div>
+            </div>
+          </div>
+          
+          <div className="text-center pt-8 border-t border-gray-700">
+            <p className="text-gray-500 text-sm">Copyright &copy; A-RIZE. All rights reserved.</p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
